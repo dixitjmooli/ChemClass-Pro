@@ -2102,6 +2102,7 @@ export const getStudentsForInstitute = async (instituteId: string): Promise<User
       classId: data.classId,
       independentTeacherId: data.independentTeacherId,
       enrollments: data.enrollments || undefined,
+      parentPhone: data.parentPhone || undefined,
       createdAt: toDate(data.createdAt)
     };
   });
@@ -2158,6 +2159,7 @@ export const subscribeToAllStudents = (
           classId: data.classId,
           independentTeacherId: data.independentTeacherId,
           enrollments: data.enrollments || undefined,
+          parentPhone: data.parentPhone || undefined,
           createdAt: toDate(data.createdAt)
         };
       });
