@@ -183,7 +183,10 @@ const COLLECTIONS = {
   STREAKS: 'streaks',
   TODOS: 'todos',
   ANNOUNCEMENTS: 'announcements',
-  ANNOUNCEMENT_COMPLETIONS: 'announcementCompletions'
+  ANNOUNCEMENT_COMPLETIONS: 'announcementCompletions',
+  FEE_STRUCTURES: 'feeStructures',
+  STUDENT_FEES: 'studentFees',
+  FEE_PAYMENTS: 'feePayments'
 };
 
 // ==================== TODO ITEM TYPES ====================

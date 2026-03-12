@@ -179,6 +179,54 @@ export interface StreakCelebration {
   message: string;
 }
 
+// Fee Structure - Fee amount for each class
+export interface FeeStructure {
+  id: string;
+  ownerId: string; // Institute owner or independent teacher
+  ownerType: 'institute' | 'independent_teacher';
+  classId: string;
+  className: string;
+  totalFee: number; // in INR
+  createdAt: Date;
+  updatedAt?: Date;
+}
+
+// Student Fee - Individual student's fee record
+export interface StudentFee {
+  id: string;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  ownerId: string;
+  totalFee: number;
+  paidAmount: number;
+  pendingAmount: number;
+  discount: number;
+  discountReason?: string;
+  status: 'paid' | 'partial' | 'pending';
+  parentPhone?: string;
+  createdAt: Date;
+  updatedAt?: Date;
+}
+
+// Fee Payment - Individual payment transaction
+export interface FeePayment {
+  id: string;
+  studentFeeId: string;
+  studentId: string;
+  studentName: string;
+  classId: string;
+  amount: number;
+  paymentMode: 'cash' | 'upi' | 'bank' | 'cheque' | 'online';
+  receiptNumber: string;
+  transactionId?: string;
+  note?: string;
+  collectedBy: string;
+  collectedByName?: string;
+  createdAt: Date;
+}
+
 // App View State
 export type AppView = 
   | 'dashboard' 
@@ -194,7 +242,8 @@ export type AppView =
   | 'teachers'
   | 'classes'
   | 'subjects'
-  | 'institute-students';
+  | 'institute-students'
+  | 'fees';
 
 interface AuthState {
   user: User | null;
@@ -241,6 +290,11 @@ interface AppState {
   // Streak Celebration
   streakCelebration: StreakCelebration | null;
   
+  // Fees Data
+  feeStructures: FeeStructure[];
+  studentFees: StudentFee[];
+  feePayments: FeePayment[];
+  
   // Loading states
   isLoading: boolean;
   isDataLoaded: boolean;
@@ -279,6 +333,16 @@ interface AppState {
   closeBadgeCelebration: () => void;
   triggerStreakCelebration: (celebration: Omit<StreakCelebration, 'show'>) => void;
   closeStreakCelebration: () => void;
+  
+  // Fee Actions
+  setFeeStructures: (structures: FeeStructure[]) => void;
+  setStudentFees: (fees: StudentFee[]) => void;
+  setFeePayments: (payments: FeePayment[]) => void;
+  addFeeStructure: (structure: FeeStructure) => void;
+  updateFeeStructure: (id: string, data: Partial<FeeStructure>) => void;
+  addStudentFee: (fee: StudentFee) => void;
+  updateStudentFee: (id: string, data: Partial<StudentFee>) => void;
+  addFeePayment: (payment: FeePayment) => void;
 }
 
 // Auth store with session storage persistence
@@ -350,6 +414,11 @@ export const useAppStore = create<AppState>()((set, get) => ({
   
   // Streak Celebration
   streakCelebration: null,
+  
+  // Fees Data
+  feeStructures: [],
+  studentFees: [],
+  feePayments: [],
   
   // Loading states
   isLoading: false,
@@ -448,4 +517,33 @@ export const useAppStore = create<AppState>()((set, get) => ({
     
   closeStreakCelebration: () =>
     set({ streakCelebration: null }),
+  
+  // Fee Actions
+  setFeeStructures: (structures) => set({ feeStructures: structures }),
+  setStudentFees: (fees) => set({ studentFees: fees }),
+  setFeePayments: (payments) => set({ feePayments: payments }),
+  
+  addFeeStructure: (structure) => set((state) => ({
+    feeStructures: [...state.feeStructures, structure]
+  })),
+  
+  updateFeeStructure: (id, data) => set((state) => ({
+    feeStructures: state.feeStructures.map(s => 
+      s.id === id ? { ...s, ...data, updatedAt: new Date() } : s
+    )
+  })),
+  
+  addStudentFee: (fee) => set((state) => ({
+    studentFees: [...state.studentFees, fee]
+  })),
+  
+  updateStudentFee: (id, data) => set((state) => ({
+    studentFees: state.studentFees.map(f => 
+      f.id === id ? { ...f, ...data, updatedAt: new Date() } : f
+    )
+  })),
+  
+  addFeePayment: (payment) => set((state) => ({
+    feePayments: [...state.feePayments, payment]
+  })),
 }));

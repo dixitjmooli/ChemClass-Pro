@@ -20,6 +20,7 @@ import {
   Announcement
 } from '@/lib/firebase-service';
 import { InstituteTeacherProgress } from '@/components/app/InstituteTeacherProgress';
+import { FeeCollection } from '@/components/app/FeeCollection';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,7 +69,8 @@ import {
   Send,
   MessageSquare,
   FileWarning,
-  Calendar
+  Calendar,
+  DollarSign
 } from 'lucide-react';
 
 // Standard CBSE Classes
@@ -536,6 +538,7 @@ export function InstituteOwnerDashboard() {
     { id: 'teachers', label: 'Teachers', icon: Users },
     { id: 'classes', label: 'Classes', icon: BookOpen },
     { id: 'students', label: 'Students', icon: GraduationCap },
+    { id: 'fees', label: 'Fees', icon: DollarSign },
     { id: 'announcements', label: 'Announcements', icon: Megaphone },
   ];
 
@@ -1047,6 +1050,23 @@ export function InstituteOwnerDashboard() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Fees Tab */}
+      {activeTab === 'fees' && institute && (
+        <FeeCollection
+          ownerId={user?.id || ''}
+          ownerType="institute"
+          classes={institute.classes || []}
+          students={allStudents.map(s => ({
+            id: s.id,
+            name: s.name,
+            classId: s.classId || '',
+            className: getClassName(s.classId || ''),
+            parentPhone: s.parentPhone
+          }))}
+          instituteName={institute.name}
+        />
       )}
 
       {/* Announcements Tab */}

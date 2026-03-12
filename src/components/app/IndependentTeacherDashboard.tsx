@@ -30,7 +30,8 @@ import { TeacherSyllabusProgress } from '@/components/app/TeacherSyllabusProgres
 import { IndependentTeacherClassSelector } from '@/components/app/IndependentTeacherClassSelector';
 import { AnnouncementsManager } from '@/components/app/AnnouncementsManager';
 import { ClassAnalytics } from '@/components/app/ClassAnalytics';
-import { TrendingUp, BarChart3, FileText, Star, ArrowLeft, Loader2, User, Trash2, ClipboardList, MessageCircle } from 'lucide-react';
+import { FeeCollection } from '@/components/app/FeeCollection';
+import { TrendingUp, BarChart3, FileText, Star, ArrowLeft, Loader2, User, Trash2, ClipboardList, MessageCircle, DollarSign } from 'lucide-react';
 import {
   Users,
   GraduationCap,
@@ -353,6 +354,7 @@ export function IndependentTeacherDashboard() {
     { id: 'tests', label: 'Tests', icon: FileText },
     { id: 'discipline', label: 'Discipline', icon: Star },
     { id: 'students', label: 'Students', icon: GraduationCap },
+    { id: 'fees', label: 'Fees', icon: DollarSign },
   ];
 
   // Always show class selector first if no class is selected
@@ -940,6 +942,22 @@ export function IndependentTeacherDashboard() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {/* Fees Tab */}
+      {activeTab === 'fees' && user && (
+        <FeeCollection
+          ownerId={user.id}
+          ownerType="independent_teacher"
+          classes={classes}
+          students={allStudents.map(s => ({
+            id: s.id,
+            name: s.name,
+            classId: s.classId || '',
+            className: getClassName(s.classId || ''),
+            parentPhone: s.parentPhone
+          }))}
+        />
       )}
 
       {/* Password Change Dialog */}
