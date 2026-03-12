@@ -230,6 +230,13 @@ export const initializeStudentFee = async (
   ownerId: string,
   parentPhone?: string
 ): Promise<StudentFee> => {
+  console.log('[initializeStudentFee] Called with:', { studentId, studentName, classId, className, ownerId, parentPhone });
+  
+  // Validate inputs
+  if (!studentId || !studentName || !classId || !ownerId) {
+    throw new Error('Missing required fields: studentId, studentName, classId, or ownerId');
+  }
+  
   // Check if student fee already exists
   const feesRef = collection(db, COLLECTIONS.STUDENT_FEES);
   const q = query(
@@ -242,6 +249,7 @@ export const initializeStudentFee = async (
   if (!snapshot.empty) {
     // Return existing
     const existingDoc = snapshot.docs[0];
+    console.log('[initializeStudentFee] Found existing fee record');
     return {
       id: existingDoc.id,
       ...existingDoc.data(),
@@ -260,6 +268,7 @@ export const initializeStudentFee = async (
   const structureSnapshot = await getDocs(structureQ);
 
   const totalFee = structureSnapshot.empty ? 0 : structureSnapshot.docs[0].data().totalFee;
+  console.log('[initializeStudentFee] Fee structure found:', !structureSnapshot.empty, 'totalFee:', totalFee);
 
   const studentFeeRef = doc(collection(db, COLLECTIONS.STUDENT_FEES));
   const studentFee: StudentFee = {
@@ -283,6 +292,7 @@ export const initializeStudentFee = async (
     createdAt: Timestamp.now()
   });
 
+  console.log('[initializeStudentFee] Created new fee record:', studentFeeRef.id);
   return studentFee;
 };
 
@@ -720,25 +730,46 @@ export const syncStudentsWithFees = async (
   ownerId: string,
   students: { id: string; name: string; classId: string; className: string; parentPhone?: string }[]
 ): Promise<{ created: number; updated: number }> => {
+  console.log('[syncStudentsWithFees] Starting sync with:', { ownerId, studentCount: students.length });
+  
+  if (!students || students.length === 0) {
+    console.log('[syncStudentsWithFees] No students to sync');
+    return { created: 0, updated: 0 };
+  }
+
   let created = 0;
   let updated = 0;
+  const errors: string[] = [];
 
   for (const student of students) {
-    const result = await initializeStudentFee(
-      student.id,
-      student.name,
-      student.classId,
-      student.className,
-      ownerId,
-      student.parentPhone
-    );
-    
-    if (result.createdAt.getTime() > Date.now() - 5000) {
-      created++;
-    } else {
-      updated++;
+    try {
+      console.log('[syncStudentsWithFees] Processing student:', student.id, student.name);
+      
+      const result = await initializeStudentFee(
+        student.id,
+        student.name,
+        student.classId,
+        student.className,
+        ownerId,
+        student.parentPhone
+      );
+      
+      if (result.createdAt.getTime() > Date.now() - 5000) {
+        created++;
+      } else {
+        updated++;
+      }
+    } catch (error: any) {
+      console.error('[syncStudentsWithFees] Error for student:', student.id, error);
+      errors.push(`${student.name}: ${error.message || 'Unknown error'}`);
     }
   }
 
+  if (errors.length > 0) {
+    console.error('[syncStudentsWithFees] Errors occurred:', errors);
+    throw new Error(`Sync completed with errors: ${errors.join('; ')}`);
+  }
+
+  console.log('[syncStudentsWithFees] Completed:', { created, updated });
   return { created, updated };
 };

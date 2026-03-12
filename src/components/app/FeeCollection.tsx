@@ -208,17 +208,18 @@ export function FeeCollection({
 
   const handleSyncStudents = async () => {
     try {
+      console.log('[FeeCollection] Syncing students:', { ownerId, studentCount: students.length });
       const result = await syncStudentsWithFees(ownerId, students);
       toast({
         title: 'Students Synced',
         description: `Created ${result.created} fee records, updated ${result.updated}`,
       });
       loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error syncing students:', error);
       toast({
-        title: 'Error',
-        description: 'Failed to sync students',
+        title: 'Sync Error',
+        description: error.message || 'Failed to sync students',
         variant: 'destructive',
       });
     }
