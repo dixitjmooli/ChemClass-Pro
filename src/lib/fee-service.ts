@@ -431,6 +431,33 @@ export const addFeePayment = async (
   const paymentRef = doc(collection(db, COLLECTIONS.FEE_PAYMENTS));
   const receiptNumber = generateReceiptNumber();
   
+  // Build payment data, excluding undefined values
+  const paymentData: Record<string, any> = {
+    id: paymentRef.id,
+    studentFeeId,
+    studentId,
+    studentName,
+    classId,
+    amount,
+    paymentMode,
+    receiptNumber,
+    collectedBy,
+    createdAt: Timestamp.now()
+  };
+  
+  // Only include optional fields if they have valid values
+  if (transactionId !== undefined && transactionId !== null && transactionId !== '') {
+    paymentData.transactionId = transactionId;
+  }
+  if (note !== undefined && note !== null && note !== '') {
+    paymentData.note = note;
+  }
+  if (collectedByName !== undefined && collectedByName !== null && collectedByName !== '') {
+    paymentData.collectedByName = collectedByName;
+  }
+
+  await setDoc(paymentRef, paymentData);
+  
   const payment: FeePayment = {
     id: paymentRef.id,
     studentFeeId,
@@ -446,11 +473,6 @@ export const addFeePayment = async (
     collectedByName,
     createdAt: new Date()
   };
-
-  await setDoc(paymentRef, {
-    ...payment,
-    createdAt: Timestamp.now()
-  });
 
   // Update student fee
   await updateDoc(feeRef, {

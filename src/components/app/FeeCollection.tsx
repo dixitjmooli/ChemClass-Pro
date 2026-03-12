@@ -277,6 +277,13 @@ export function FeeCollection({
     }
 
     try {
+      console.log('[FeeCollection] Recording payment:', {
+        studentFeeId: selectedStudentFee.id,
+        studentId: selectedStudentFee.studentId,
+        amount: Number(paymentAmount),
+        paymentMode
+      });
+      
       const payment = await addFeePayment(
         selectedStudentFee.id,
         selectedStudentFee.studentId,
@@ -285,7 +292,7 @@ export function FeeCollection({
         Number(paymentAmount),
         paymentMode,
         user?.id || '',
-        user?.name,
+        user?.name || undefined,
         transactionId || undefined,
         paymentNote || undefined
       );
@@ -302,11 +309,11 @@ export function FeeCollection({
       setTransactionId('');
       setPaymentNote('');
       loadData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding payment:', error);
       toast({
         title: 'Error',
-        description: 'Failed to record payment',
+        description: error.message || 'Failed to record payment',
         variant: 'destructive',
       });
     }
