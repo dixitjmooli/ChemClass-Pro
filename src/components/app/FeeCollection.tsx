@@ -62,6 +62,7 @@ import {
   syncStudentsWithFees,
   subscribeToFeeStructures,
   subscribeToStudentFees,
+  subscribeToPayments,
   generateFeeReceiptMessage,
   generateFeeReminderMessage,
   sendWhatsAppMessage,
@@ -114,6 +115,7 @@ export function FeeCollection({
 
   // Payment history
   const [paymentHistory, setPaymentHistory] = useState<FeePayment[]>([]);
+  const [allPayments, setAllPayments] = useState<FeePayment[]>([]);
 
   // Load data
   useEffect(() => {
@@ -125,10 +127,12 @@ export function FeeCollection({
       setStudentFees(fees);
       updateStats(fees);
     });
+    const unsubPayments = subscribeToPayments(ownerId, setAllPayments);
 
     return () => {
       unsubStructures();
       unsubFees();
+      unsubPayments();
     };
   }, [ownerId]);
 
@@ -843,9 +847,92 @@ export function FeeCollection({
               <CardTitle>Recent Payments</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground text-center py-8">
-                Payment history will be shown here after recording payments.
-              </p>
+              {allPayments.length === 0 ? (
+                <div className="text-center py-12">
+                  <DollarSign className="w-12 h-12 mx-auto text-gray-300 mb-4" />
+                  <p className="text-muted-foreground">
+                    No payments recorded yet
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Record payments from the Students tab
+                  </p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b bg-gray-50">
+                        <th className="text-left py-3 px-4">Date</th>
+                        <th className="text-left py-3 px-4">Student</th>
+                        <th className="text-left py-3 px-4">Receipt No.</th>
+                        <th className="text-right py-3 px-4">Amount</th>
+                        <th className="text-center py-3 px-4">Mode</th>
+                        <th className="text-center py-3 px-4">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allPayments.map((payment) => {
+                        const studentFee = studentFees.find(f => f.id === payment.studentFeeId);
+                        return (
+                          <tr key={payment.id} className="border-b hover:bg-gray-50">
+                            <td className="py-3 px-4">
+                              <p className="font-medium">
+                                {payment.createdAt.toLocaleDateString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {payment.createdAt.toLocaleTimeString('en-IN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4">
+                              <p className="font-medium">{payment.studentName}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {studentFee?.className || '-'}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4">
+                              <p className="text-sm font-mono">{payment.receiptNumber}</p>
+                              {payment.transactionId && (
+                                <p className="text-xs text-muted-foreground">
+                                  TXN: {payment.transactionId}
+                                </p>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <p className="font-bold text-green-600">
+                                ₹{payment.amount.toLocaleString('en-IN')}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 text-center">
+                              <Badge variant="outline">{payment.paymentMode.toUpperCase()}</Badge>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center justify-center gap-1">
+                                {studentFee?.parentPhone && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleSendReceipt(studentFee, payment)}
+                                    title="Send Receipt via WhatsApp"
+                                  >
+                                    <Send className="w-4 h-4 text-green-600" />
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
