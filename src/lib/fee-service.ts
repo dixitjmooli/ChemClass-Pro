@@ -287,10 +287,28 @@ export const initializeStudentFee = async (
     createdAt: new Date()
   };
 
-  await setDoc(studentFeeRef, {
-    ...studentFee,
+  // Build the data object, excluding undefined values
+  const feeData: Record<string, any> = {
+    id: studentFeeRef.id,
+    studentId,
+    studentName,
+    classId,
+    className,
+    ownerId,
+    totalFee,
+    paidAmount: 0,
+    pendingAmount: totalFee,
+    discount: 0,
+    status: totalFee > 0 ? 'pending' : 'paid',
     createdAt: Timestamp.now()
-  });
+  };
+  
+  // Only include parentPhone if it has a valid value
+  if (parentPhone !== undefined && parentPhone !== null && parentPhone !== '') {
+    feeData.parentPhone = parentPhone;
+  }
+
+  await setDoc(studentFeeRef, feeData);
 
   console.log('[initializeStudentFee] Created new fee record:', studentFeeRef.id);
   return studentFee;
