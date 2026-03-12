@@ -217,19 +217,34 @@ export function IndependentTeacherDashboard() {
     return allProgress.find(p => p.userId === studentId && p.subjectId === selectedSubjectId);
   };
 
-  // Calculate progress percentage
-  const getProgressPercentage = (progress: { items: { lectureCompleted: boolean; ncertCompleted: boolean; level1Completed: boolean; level2Completed: boolean; notesCompleted: boolean }[] } | undefined) => {
-    if (!progress || !progress.items || progress.items.length === 0) return 0;
-    const total = progress.items.length * 5;
-    let completed = 0;
+  // Calculate progress percentage - use overallProgress which is correctly calculated
+  // based on total topics in syllabus (not just started topics)
+  const getProgressPercentage = (progress: { overallProgress?: number; items?: { lectureCompleted: boolean; ncertCompleted: boolean; level1Completed: boolean; level2Completed: boolean; notesCompleted: boolean }[]; totalTopicsCount?: number } | undefined) => {
+    if (!progress) return 0;
+    
+    // Use overallProgress directly if available (correctly calculated with total syllabus topics)
+    if (progress.overallProgress !== undefined && progress.overallProgress !== null) {
+      return Math.round(progress.overallProgress);
+    }
+    
+    // Fallback: Calculate from items if overallProgress not available
+    if (!progress.items || progress.items.length === 0) return 0;
+    
+    // If we have totalTopicsCount, use it for accurate calculation
+    const totalTopics = progress.totalTopicsCount || progress.items.length;
+    let totalProgress = 0;
     progress.items.forEach(item => {
-      if (item.lectureCompleted) completed++;
-      if (item.ncertCompleted) completed++;
-      if (item.level1Completed) completed++;
-      if (item.level2Completed) completed++;
-      if (item.notesCompleted) completed++;
+      const completed = [
+        item.lectureCompleted,
+        item.ncertCompleted,
+        item.level1Completed,
+        item.level2Completed,
+        item.notesCompleted,
+      ].filter(Boolean).length;
+      totalProgress += (completed / 5) * 100;
     });
-    return Math.round((completed / total) * 100);
+    
+    return Math.round(totalProgress / totalTopics);
   };
 
   // Get tests for selected subject

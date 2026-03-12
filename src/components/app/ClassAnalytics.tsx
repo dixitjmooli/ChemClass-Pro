@@ -217,14 +217,31 @@ export function ClassAnalytics({
   // Calculate student analytics
   const studentAnalytics = useMemo((): StudentAnalytics[] => {
     return classStudents.map(student => {
-      // Calculate progress
+      // Calculate progress - use overallProgress which is correctly calculated
+      // based on total topics in syllabus (not just started topics)
       const progress = allProgress.find(p => p.userId === student.id && p.subjectId === subjectId);
       let progressPercent = 0;
-      if (progress?.items && progress.items.length > 0) {
-        const completed = progress.items.filter(
-          i => i.lectureCompleted && i.ncertCompleted
-        ).length;
-        progressPercent = Math.round((completed / progress.items.length) * 100);
+      
+      if (progress) {
+        // Use overallProgress directly if available (correctly calculated with total syllabus topics)
+        if (progress.overallProgress !== undefined && progress.overallProgress !== null) {
+          progressPercent = Math.round(progress.overallProgress);
+        } else if (progress.items && progress.items.length > 0) {
+          // Fallback: Calculate from items if overallProgress not available
+          const totalTopics = progress.totalTopicsCount || progress.items.length;
+          let totalProgress = 0;
+          progress.items.forEach(item => {
+            const completed = [
+              item.lectureCompleted,
+              item.ncertCompleted,
+              item.level1Completed,
+              item.level2Completed,
+              item.notesCompleted,
+            ].filter(Boolean).length;
+            totalProgress += (completed / 5) * 100;
+          });
+          progressPercent = Math.round(totalProgress / totalTopics);
+        }
       }
 
       // Calculate test average
