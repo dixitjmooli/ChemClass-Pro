@@ -389,13 +389,26 @@ export const updateStudentFee = async (
   if (newPendingAmount <= 0) status = 'paid';
   else if (currentData.paidAmount > 0) status = 'partial';
 
-  await updateDoc(feeRef, {
-    ...data,
+  // Build update data, excluding undefined values
+  const updateData: Record<string, any> = {
     totalFee: newTotalFee,
     pendingAmount: Math.max(0, newPendingAmount),
     status,
     updatedAt: Timestamp.now()
-  });
+  };
+  
+  // Only include fields that have valid values
+  if (data.discount !== undefined) {
+    updateData.discount = data.discount;
+  }
+  if (data.discountReason !== undefined && data.discountReason !== null && data.discountReason !== '') {
+    updateData.discountReason = data.discountReason;
+  }
+  if (data.totalFee !== undefined) {
+    updateData.totalFee = data.totalFee;
+  }
+
+  await updateDoc(feeRef, updateData);
 };
 
 // ==================== FEE PAYMENT FUNCTIONS ====================
@@ -490,12 +503,11 @@ export const getStudentPayments = async (studentFeeId: string): Promise<FeePayme
   const paymentsRef = collection(db, COLLECTIONS.FEE_PAYMENTS);
   const q = query(
     paymentsRef, 
-    where('studentFeeId', '==', studentFeeId),
-    orderBy('createdAt', 'desc')
+    where('studentFeeId', '==', studentFeeId)
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map(doc => ({
+  const payments = snapshot.docs.map(doc => ({
     id: doc.id,
     studentFeeId: doc.data().studentFeeId,
     studentId: doc.data().studentId,
@@ -510,6 +522,9 @@ export const getStudentPayments = async (studentFeeId: string): Promise<FeePayme
     collectedByName: doc.data().collectedByName,
     createdAt: toDate(doc.data().createdAt)
   }));
+  
+  // Sort by createdAt desc client-side to avoid index requirement
+  return payments.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 };
 
 // Get all payments for an owner
