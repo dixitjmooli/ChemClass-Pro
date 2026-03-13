@@ -47,35 +47,59 @@ export const WhatsAppTemplates = {
     topicsCompleted: number;
     totalTopics: number;
     progressPercentage: number;
+    taughtProgressPercentage: number;
     lastTestScore?: string;
     disciplineStars: number;
     teacherName: string;
+    instituteName?: string;
     period: string;
   }): string => {
+    const gap = data.taughtProgressPercentage - data.progressPercentage;
+    const isAhead = gap <= 0;
+    const gapText = isAhead ? `${Math.abs(gap)}% ahead` : `${gap}% behind`;
+    
+    // Assessment based on gap with teacher's progress
+    let assessment = '';
+    let personalMessage = '';
+    
+    if (isAhead) {
+      assessment = '✅ *Great!* Your child is keeping pace with the class!';
+      personalMessage = 'Your child is doing wonderfully! Continue encouraging them to maintain this excellent performance.';
+    } else if (gap <= 10) {
+      assessment = '⚠️ Your child is slightly behind. A little extra effort will help!';
+      personalMessage = 'With some extra focus and regular revision, your child can easily catch up. Please ensure they complete their homework on time.';
+    } else if (gap <= 25) {
+      assessment = '⚠️ Your child needs to catch up. Please ensure regular studies.';
+      personalMessage = 'Your child has good potential. With consistent effort and regular attendance, they can definitely improve and bridge this gap.';
+    } else {
+      assessment = '❌ Your child is significantly behind. Immediate attention needed.';
+      personalMessage = 'Please schedule a meeting with the teacher to discuss how to help your child. Extra classes or personal attention may be required.';
+    }
+    
     return `📚 *ChemClass Pro - ${data.period} Progress Report*
-
+${data.instituteName ? `🏫 *${data.instituteName}*\n` : ''}
 Dear Parent,
 
 Here's the progress update for *${data.studentName}*:
 
-🏫 Class: ${data.className}
-📖 Subject: ${data.subjectName}
+📖 *Subject:* ${data.subjectName}
+🏫 *Class:* ${data.className}
 
-📊 *Academic Progress:*
-• Topics Completed: ${data.topicsCompleted}/${data.totalTopics}
-• Overall Progress: ${data.progressPercentage}%
-${data.lastTestScore ? `• Last Test Score: ${data.lastTestScore}` : ''}
+📊 *Progress Summary:*
+• Your Child's Progress: ${data.progressPercentage}%
+• Teacher's Taught Progress: ${data.taughtProgressPercentage}%
+• Gap: ${gapText}
 
-⭐ *Discipline Stars:* ${data.disciplineStars}
+📝 *Assessment:*
+${assessment}
 
-${data.progressPercentage >= 75 ? '🎉 Excellent progress! Keep it up!' : 
-  data.progressPercentage >= 50 ? '👍 Good progress! Continue the hard work!' : 
-  '⚠️ Needs more focus. Please ensure regular study.'}
+⭐ *Discipline Stars:* ${data.disciplineStars} ⭐
 
-_Keep supporting your child's education!_
+_${personalMessage}_
 
 Best regards,
 ${data.teacherName}
+${data.instituteName || 'ChemClass Pro'}
 ChemClass Pro`;
   },
 

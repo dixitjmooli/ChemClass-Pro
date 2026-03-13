@@ -1100,6 +1100,8 @@ export function IndependentTeacherDashboard() {
                                       subjectName={selectedSubjectName}
                                       className2={selectedClassName}
                                       progressPercentage={percentage}
+                                      taughtProgressPercentage={0}
+                                      instituteName={user?.name}
                                       totalStars={getStudentStars(student.id)}
                                     />
                                     <Button

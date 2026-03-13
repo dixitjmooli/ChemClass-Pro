@@ -50,9 +50,11 @@ interface ProgressReportData {
   topicsCompleted: number;
   totalTopics: number;
   progressPercentage: number;
+  taughtProgressPercentage: number;
   lastTestScore?: string;
   disciplineStars: number;
   teacherName: string;
+  instituteName?: string;
   period: string;
 }
 
@@ -203,6 +205,8 @@ interface WhatsAppDropdownProps {
   subjectName?: string;
   className2?: string;
   progressPercentage?: number;
+  taughtProgressPercentage?: number;
+  instituteName?: string;
   totalStars?: number;
   onCustomMessage?: (student: User) => void;
 }
@@ -214,6 +218,8 @@ export function WhatsAppDropdown({
   subjectName = '',
   className2 = '',
   progressPercentage = 0,
+  taughtProgressPercentage = 0,
+  instituteName = '',
   totalStars = 0,
   onCustomMessage,
 }: WhatsAppDropdownProps) {
@@ -234,6 +240,8 @@ export function WhatsAppDropdown({
       topicsCompleted: 0,
       totalTopics: 0,
       progressPercentage,
+      taughtProgressPercentage,
+      instituteName,
       disciplineStars: totalStars,
       teacherName,
       period: 'Monthly',
@@ -364,6 +372,8 @@ interface StudentWhatsAppCardProps {
   subjectName?: string;
   classNameDisplay?: string;
   progressPercentage?: number;
+  taughtProgressPercentage?: number;
+  instituteName?: string;
   totalStars?: number;
   testMarks?: { testName: string; marks: number; maxMarks: number }[];
 }
@@ -375,6 +385,8 @@ export function StudentWhatsAppCard({
   subjectName = '',
   classNameDisplay = '',
   progressPercentage = 0,
+  taughtProgressPercentage = 0,
+  instituteName = '',
   totalStars = 0,
   testMarks = [],
 }: StudentWhatsAppCardProps) {
@@ -410,6 +422,8 @@ export function StudentWhatsAppCard({
               subjectName={subjectName}
               className2={classNameDisplay}
               progressPercentage={progressPercentage}
+              taughtProgressPercentage={taughtProgressPercentage}
+              instituteName={instituteName}
               totalStars={totalStars}
               onCustomMessage={() => setCustomMessageOpen(true)}
             />

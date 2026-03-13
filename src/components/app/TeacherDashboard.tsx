@@ -1508,6 +1508,8 @@ export function TeacherDashboard() {
                                       subjectName={selectedSubjectName}
                                       className2={selectedClassName}
                                       progressPercentage={percentage}
+                                      taughtProgressPercentage={taughtProgress?.overallProgress || 0}
+                                      instituteName={institute?.name}
                                       totalStars={getStudentStars(student.id)}
                                     />
                                     <Button
