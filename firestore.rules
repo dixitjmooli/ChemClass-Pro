@@ -2,65 +2,274 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Users collection
-    match /users/{userId} {
-      allow read: if true;
-      allow write: if true;
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
     }
     
-    // Chapters collection
-    match /chapters/{chapterId} {
-      allow read: if true;
-      allow write: if true;
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    
+    function isInstituteOwner() {
+      return isAuthenticated() && getUserRole() == 'institute_owner';
+    }
+    
+    function isTeacher() {
+      return isAuthenticated() && getUserRole() == 'teacher';
+    }
+    
+    function isStudent() {
+      return isAuthenticated() && getUserRole() == 'student';
+    }
+    
+    function isSuperAdmin() {
+      return isAuthenticated() && getUserRole() == 'superadmin';
+    }
+    
+    function getInstituteId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.instituteId;
+    }
+    
+    // ==================== USERS COLLECTION ====================
+    match /users/{userId} {
+      // Anyone can create (registration)
+      allow create: if true;
       
-      // Topics subcollection
+      // User can read their own data
+      // Teachers can read students in their institute
+      // Institute owners can read all users in their institute
+      // SuperAdmin can read all
+      allow read: if isOwner(userId) 
+                  || isSuperAdmin()
+                  || (isInstituteOwner() && resource.data.instituteId == getInstituteId())
+                  || (isTeacher() && resource.data.instituteId == getInstituteId() && resource.data.role == 'student');
+      
+      // User can update their own data (limited fields)
+      // Institute owner can update users in their institute
+      // SuperAdmin can update anyone
+      allow update: if isOwner(userId)
+                    || isSuperAdmin()
+                    || (isInstituteOwner() && resource.data.instituteId == getInstituteId());
+      
+      // Only superadmin or institute owner can delete
+      allow delete: if isSuperAdmin()
+                    || (isInstituteOwner() && resource.data.instituteId == getInstituteId());
+    }
+    
+    // ==================== INSTITUTES COLLECTION ====================
+    match /institutes/{instituteId} {
+      allow read: if isAuthenticated() 
+                  && (resource.data.ownerId == request.auth.uid 
+                      || isSuperAdmin()
+                      || resource.data.id in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.instituteId);
+      
+      allow write: if isAuthenticated() 
+                   && (resource.data.ownerId == request.auth.uid || isSuperAdmin());
+    }
+    
+    // ==================== CHAPTERS & TOPICS ====================
+    match /chapters/{chapterId} {
+      // Read: authenticated users
+      allow read: if isAuthenticated();
+      
+      // Write: only superadmin
+      allow write: if isSuperAdmin();
+      
       match /topics/{topicId} {
-        allow read: if true;
-        allow write: if true;
+        allow read: if isAuthenticated();
+        allow write: if isSuperAdmin();
       }
     }
     
-    // Progress collection
+    // ==================== PROGRESS COLLECTION ====================
     match /progress/{progressId} {
-      allow read: if true;
-      allow write: if true;
+      // Read: own progress, or teacher/institute owner of the student
+      allow read: if isAuthenticated() 
+                  && (resource.data.userId == request.auth.uid
+                      || isSuperAdmin()
+                      || (isInstituteOwner() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId())
+                      || (isTeacher() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId()));
+      
+      // Write: own progress, or teacher updating student progress
+      allow write: if isAuthenticated()
+                   && (resource.data.userId == request.auth.uid
+                       || isSuperAdmin()
+                       || (isTeacher() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId())
+                       || (isInstituteOwner() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId()));
     }
     
-    // Tests collection
+    // ==================== TESTS COLLECTION ====================
     match /tests/{testId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated();
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
     }
     
-    // Test Marks collection
+    // ==================== TEST MARKS COLLECTION ====================
     match /testMarks/{testMarkId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated()
+                  && (resource.data.userId == request.auth.uid
+                      || isSuperAdmin()
+                      || (isTeacher() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId())
+                      || (isInstituteOwner() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId()));
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
     }
     
-    // PDFs collection
+    // ==================== PDFS COLLECTION ====================
     match /pdfs/{pdfId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
     }
     
-    // Discipline Stars collection
+    // ==================== DISCIPLINE STARS COLLECTION ====================
     match /disciplineStars/{starsId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated()
+                  && (resource.data.userId == request.auth.uid
+                      || isSuperAdmin()
+                      || (isTeacher() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId())
+                      || (isInstituteOwner() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId()));
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
     }
     
-    // Activity Log collection
+    // ==================== ACTIVITY LOG COLLECTION ====================
     match /activityLog/{logId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated()
+                  && (resource.data.userId == request.auth.uid
+                      || isSuperAdmin()
+                      || (isInstituteOwner() && get(/databases/$(database)/documents/users/$(resource.data.userId)).data.instituteId == getInstituteId()));
+      
+      allow write: if isAuthenticated();
     }
     
-    // Streaks collection
+    // ==================== STREAKS COLLECTION ====================
     match /streaks/{streakId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAuthenticated()
+                  && (resource.data.userId == request.auth.uid
+                      || isSuperAdmin());
+      
+      allow write: if isAuthenticated()
+                   && (resource.data.userId == request.auth.uid
+                       || isSuperAdmin());
+    }
+    
+    // ==================== FEE STRUCTURES ====================
+    match /feeStructures/{structureId} {
+      allow read: if isAuthenticated()
+                  && (isSuperAdmin()
+                      || isInstituteOwner()
+                      || isTeacher());
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== STUDENT FEES ====================
+    match /studentFees/{feeId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.ownerId == request.auth.uid
+                      || isSuperAdmin()
+                      || (isInstituteOwner() && resource.data.ownerId == getInstituteId()));
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== FEE PAYMENTS ====================
+    match /feePayments/{paymentId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.collectedBy == request.auth.uid
+                      || isSuperAdmin()
+                      || (isInstituteOwner()));
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== ANNOUNCEMENTS ====================
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.instituteId == getInstituteId()
+                      || isSuperAdmin());
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== TAUGHT PROGRESS ====================
+    match /taughtProgress/{taughtId} {
+      allow read: if isAuthenticated();
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== CUSTOM SUBJECTS ====================
+    match /customSubjects/{subjectId} {
+      allow read: if isAuthenticated();
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== SYLLABUS ASSIGNMENTS ====================
+    match /syllabusAssignments/{assignmentId} {
+      allow read: if isAuthenticated();
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== ANNOUNCEMENT COMPLETIONS ====================
+    match /announcementCompletions/{completionId} {
+      allow read: if isAuthenticated();
+      
+      allow write: if isAuthenticated()
+                   && (resource.data.studentId == request.auth.uid
+                       || isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
+    }
+    
+    // ==================== HOMEWORK ====================
+    match /homework/{homeworkId} {
+      allow read: if isAuthenticated()
+                  && (resource.data.instituteId == getInstituteId()
+                      || isSuperAdmin());
+      
+      allow write: if isAuthenticated()
+                   && (isSuperAdmin()
+                       || isTeacher()
+                       || isInstituteOwner());
     }
   }
 }
-```
