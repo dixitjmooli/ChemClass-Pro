@@ -432,8 +432,14 @@ export function TeacherDashboard() {
     setTeacherSelectedAssignment(null);
   };
 
-  // Get students for selected class
-  const classStudents = allStudents.filter(s => s.classId === selectedClassId);
+  // Get students for selected class - check both direct classId and enrollments
+  const classStudents = allStudents.filter(s => {
+    // Check direct classId match
+    if (s.classId === selectedClassId) return true;
+    // Check if student has enrollment for this class
+    if (s.enrollments && s.enrollments.some(e => e.classId === selectedClassId)) return true;
+    return false;
+  });
   
   // Get subject info
   const getClassName = (classId: string) => institute?.classes.find(c => c.id === classId)?.name || classId;

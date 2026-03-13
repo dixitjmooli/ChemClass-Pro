@@ -207,9 +207,15 @@ export function IndependentTeacherDashboard() {
     }
   };
 
-  // Get students for selected class
+  // Get students for selected class - check both direct classId and enrollments
   const classStudents = selectedClassId 
-    ? allStudents.filter(s => s.classId === selectedClassId)
+    ? allStudents.filter(s => {
+        // Check direct classId match
+        if (s.classId === selectedClassId) return true;
+        // Check if student has enrollment for this class
+        if (s.enrollments && s.enrollments.some(e => e.classId === selectedClassId)) return true;
+        return false;
+      })
     : allStudents;
 
   // Get progress for a student
