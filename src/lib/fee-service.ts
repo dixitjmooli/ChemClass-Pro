@@ -247,14 +247,25 @@ export const initializeStudentFee = async (
   const snapshot = await getDocs(q);
 
   if (!snapshot.empty) {
-    // Return existing
+    // Return existing, but update parentPhone if missing and provided
     const existingDoc = snapshot.docs[0];
+    const existingData = existingDoc.data();
     console.log('[initializeStudentFee] Found existing fee record');
+    
+    // Update parentPhone if it's missing and we have it now
+    if (!existingData.parentPhone && parentPhone) {
+      console.log('[initializeStudentFee] Updating missing parentPhone');
+      await updateDoc(doc(db, COLLECTIONS.STUDENT_FEES, existingDoc.id), {
+        parentPhone: parentPhone
+      });
+    }
+    
     return {
       id: existingDoc.id,
-      ...existingDoc.data(),
-      createdAt: toDate(existingDoc.data().createdAt),
-      updatedAt: existingDoc.data().updatedAt ? toDate(existingDoc.data().updatedAt) : undefined
+      ...existingData,
+      parentPhone: existingData.parentPhone || parentPhone,
+      createdAt: toDate(existingData.createdAt),
+      updatedAt: existingData.updatedAt ? toDate(existingData.updatedAt) : undefined
     } as StudentFee;
   }
 
