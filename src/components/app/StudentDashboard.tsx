@@ -673,6 +673,32 @@ export function StudentDashboard({ user }: StudentDashboardProps) {
         </motion.div>
       </div>
 
+      {/* Teacher Progress Comparison - MOVED HERE after Rank, Stars & Streak */}
+      {currentSubject && (authUser?.independentTeacherId || authUser?.instituteId) && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          id="mobile-section-compare"
+        >
+          <Card>
+            <CardHeader className="pb-2 md:pb-4">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <Users className="w-4 h-4 md:w-5 md:h-5 text-purple-600" />
+                Compare with Teacher's Progress
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <StudentProgressComparison 
+                subject={currentSubject} 
+                studentProgress={overallProgress}
+                syllabusId={syllabusIdForProgress}
+              />
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       {/* Stats Grid - 2x2 on Mobile */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4">
         {stats.map((stat, index) => (
@@ -841,32 +867,6 @@ export function StudentDashboard({ user }: StudentDashboardProps) {
           classId={studentSelectedEnrollment?.classId || authUser?.classId || null}
         />
       </motion.div>
-
-      {/* Teacher Progress Comparison */}
-      {currentSubject && (authUser?.independentTeacherId || authUser?.instituteId) && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.375 }}
-          id="mobile-section-compare"
-        >
-          <Card>
-            <CardHeader className="pb-2 md:pb-4">
-              <CardTitle className="text-base md:text-lg flex items-center gap-2">
-                <Users className="w-4 h-4 md:w-5 md:h-5 text-purple-600" />
-                Compare with Teacher's Progress
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StudentProgressComparison 
-                subject={currentSubject} 
-                studentProgress={overallProgress}
-                syllabusId={syllabusIdForProgress}
-              />
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
 
       {/* Weekly Progress Chart - Responsive */}
       <motion.div
