@@ -98,26 +98,9 @@ export function ChapterDetail({ onUpdateProgressItem, onUpdateHotsCompleted }: C
     chapterProgress = totalProgress / totalTopicsInChapter;
   }
 
-  // Calculate overall progress
-  const overallProgress = useMemo(() => {
-    if (!progress?.items) return 0;
-    const items = progress.items;
-    const totalItems = items.length;
-    if (totalItems === 0) return 0;
-
-    let totalProgress = 0;
-    items.forEach((item) => {
-      const completed = [
-        item.lectureCompleted,
-        item.ncertCompleted,
-        item.level1Completed,
-        item.level2Completed,
-        item.notesCompleted,
-      ].filter(Boolean).length;
-      totalProgress += (completed / 5) * 100;
-    });
-    return totalProgress / totalItems;
-  }, [progress]);
+  // Use the overallProgress from Firebase (calculated using totalTopicsCount for accuracy)
+  // This prevents incorrect badge triggers when student has only interacted with few topics
+  const overallProgress = progress?.overallProgress || 0;
 
   // Reset refs when progress changes
   useEffect(() => {
